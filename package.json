@@ -38,7 +38,8 @@
   "files": [
     "lib",
     "locale",
-    "docs",
+    "docs/DETAIL.md",
+    "docs/DETAIL.en.md",
     "cordis.patch.yml",
     "icon.svg",
     "README.md",
