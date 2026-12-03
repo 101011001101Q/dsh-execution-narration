@@ -43,9 +43,10 @@ A manual **"Translate this step"** entry is available on every step, including t
 Available on the plugin's detail page:
 
 - Enable / disable automatic translation
-- Translation service: Bing (default, free, no API key) or Google
+- Translation service: **free** (Bing default / Google) or **paid** (DeepSeek account / DeepSeek API key); paid providers are labeled, require an active session, and incur charges
+- Each provider has a Test button to verify connectivity from the settings page; paid tests require confirmation
 - Target language: `zh` (default) or `auto` (follow the UI language)
-- Restore defaults, and translate one sample sentence to check connectivity
+- Restore defaults
 
 Settings persist through DSH's `configEditor`.
 
