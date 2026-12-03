@@ -2,6 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **执行状态（2026-12-03 19:3x 收尾）**：本计划已执行完毕并随 **1.0.4** 发布（npm + GitHub Release）。
+> 下方复选框保留计划原文、未逐项回勾；实际验证以仓库 `test/` 的 68 项隔离测试（host 22 / engine 16 / toolbar 14 / settings 16）与运行中宿主实测为准。
+> 原「无自动化测试框架」的约束已由 `test/` 打破：测试不进发布包，也不引入任何依赖（`hermes-stub` 为最小桩件）。
+> 仅**界面人工确认**仍待用户（可选）。
+
 **Goal:** 为 `dsh-execution-narration` 补齐 4 个翻译渠道（免费/付费分组、付费标注）、每个渠道的设置页测试按钮，并把翻译过程的状态反馈做成四态状态机（含 2/4/8 秒自动重试）。
 
 **Architecture:** Host 半边（`lib/index.js`）扩展 `provider` 白名单、新增 `/providers` 探测接口、透传错误码；Client 半边（`lib/client.js`）扩展翻译引擎加入重试调度与状态，重写工具条四态呈现与设置卡分组。翻译仍完全复用官方 `ctx.translator`，插件不实现任何翻译引擎。
