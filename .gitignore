@@ -11,3 +11,11 @@ node_modules/
 *.p12
 id_rsa*
 dist/
+
+# 测试桩件需要 node_modules 形态的路径（仅供 test/ 使用）
+!test/hermes-stub/
+!test/hermes-stub/node/
+!test/hermes-stub/node/node_modules/
+!test/hermes-stub/node/node_modules/@deepseek-ai/
+!test/hermes-stub/node/node_modules/@deepseek-ai/schemastery/
+!test/hermes-stub/node/node_modules/@deepseek-ai/schemastery/**
