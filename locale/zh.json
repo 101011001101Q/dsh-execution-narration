@@ -7,12 +7,25 @@
   "config": {
     "enabled": "启用自动翻译",
     "provider": "翻译服务",
-    "provider.bing": "Bing（免费，无需 API Key）",
-    "provider.google": "Google（免费，无需 API Key）",
+    "provider.bing": "Bing（免费匿名，默认）",
+    "provider.google": "Google（免费匿名）",
+    "provider.deepseekAccount": "DeepSeek 账号（消耗额度）",
+    "provider.deepseekOfficial": "DeepSeek API Key（按 token）",
+    "providerGroup.free": "免费渠道",
+    "providerGroup.paid": "付费渠道",
+    "provider.unavailable": "不可用",
     "targetLanguage": "目标语言",
     "targetLanguage.zh": "简体中文 (zh)",
     "targetLanguage.auto": "跟随界面语言 (auto)",
-    "reset": "恢复默认设置"
+    "reset": "恢复默认设置",
+    "test": "测试",
+    "testBilled": "测试（计费）",
+    "testOk": "✓ ",
+    "testFail": "✗ ",
+    "testLoading": "测试中…",
+    "paidNotice": "付费渠道会产生费用。测试与翻译都会消耗对应额度，且需要活跃会话。",
+    "paidNoSession": "需先打开任意对话",
+    "paidConfirm": "本次测试会消耗 DeepSeek 额度，确认继续？"
   },
   "notice": {
     "privacy": "隐私提示：待翻译文本将被发送给第三方翻译服务（默认 Microsoft Bing 免费匿名端点），可能包含项目代码、文件内容或其他私有信息。",

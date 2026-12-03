@@ -25,9 +25,10 @@ Translates the agent's **English progress narration** (working notes, plans, int
 ## Settings
 
 - Enable / disable automatic translation
-- Service: Bing (default, free anonymous, no API key) / Google
+- Service: **free** (Bing default / Google) or **paid** (DeepSeek account / DeepSeek API key); paid providers are labeled and require an active session
+- A Test button per provider to verify connectivity from the settings page; paid tests require confirmation
 - Target language: zh (default) / auto (follow UI language)
-- Restore defaults, test translation
+- Restore defaults
 
 ## Implementation & performance
 
@@ -35,6 +36,7 @@ Translates the agent's **English progress narration** (working notes, plans, int
 - Pure declarative React: wraps the built-in `assistant-step` renderer in place, keeping the official CoT plugin's `reasoning.body` chain — **both plugins can run together**.
 - Incremental translation: split by blank lines / 4000 chars, translate only stable complete segments, show unfinished text as original.
 - Exact-text-key cache + single-flight dedup + concurrency cap 3 + 120ms debounce + 15s timeout + AbortController cancel + failure fallback and retry.
+- Translation feedback has four states: translating / auto-retrying (2s, 4s, 8s, up to 3 attempts) / retry exhausted (manual) / translator unavailable (re-detect). Failures explain the reason and buttons never disappear because of a failure.
 - Code blocks, inline code, URLs and file paths are placeholder-protected; a missing placeholder makes the whole segment fall back to the original.
 - Does not modify Session messages, model context, tool parameters or execution results.
 - Translations are persisted to the local session file: the plugin passes the session id to the host translator, which therefore writes each source paragraph and its translation as `plugin:translator/request` / `plugin:translator/result` records into your own session file (this is what makes a reopened Session reuse translations instead of re-requesting them). They are plugin records, not edits to your messages, but the text lands on your local disk in clear text.

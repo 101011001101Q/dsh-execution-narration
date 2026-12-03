@@ -7,12 +7,25 @@
   "config": {
     "enabled": "Enable automatic translation",
     "provider": "Translation service",
-    "provider.bing": "Bing (free, no API key)",
-    "provider.google": "Google (free, no API key)",
+    "provider.bing": "Bing (free anonymous, default)",
+    "provider.google": "Google (free anonymous)",
+    "provider.deepseekAccount": "DeepSeek account (uses quota)",
+    "provider.deepseekOfficial": "DeepSeek API key (per token)",
+    "providerGroup.free": "Free",
+    "providerGroup.paid": "Paid",
+    "provider.unavailable": "unavailable",
     "targetLanguage": "Target language",
     "targetLanguage.zh": "Simplified Chinese (zh)",
     "targetLanguage.auto": "Follow UI language (auto)",
-    "reset": "Restore defaults"
+    "reset": "Restore defaults",
+    "test": "Test",
+    "testBilled": "Test (billed)",
+    "testOk": "✓ ",
+    "testFail": "✗ ",
+    "testLoading": "Testing…",
+    "paidNotice": "Paid providers incur charges. Both testing and translation consume quota, and require an active session.",
+    "paidNoSession": "Open any conversation first",
+    "paidConfirm": "This test will consume DeepSeek quota. Continue?"
   },
   "notice": {
     "privacy": "Privacy: text to translate is sent to a third-party translation service (Microsoft Bing free anonymous endpoint by default) and may contain project code, file contents, or other private information.",
