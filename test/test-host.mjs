@@ -20,10 +20,19 @@ const translator = {
   async availableProviders() {
     if (state.availableMode === 'throw') throw new Error('probe failed');
     if (state.availableMode === 'none') return [];
-    return ['bing', 'google', 'deepseek-account'];
+    if (state.availableMode === 'freeOnly') return ['bing', 'google'];
+    return ['bing', 'google', 'llm'];
   },
-  resolve(req) { state.resolveCalls.push(req); return { ...req }; },
-  async translate(spec) { state.translateCalls.push(spec); return '译:' + spec.text; },
+  resolve(req) {
+    state.resolveCalls.push(req);
+    if (state.resolveMode === 'throw') throw state.resolveError;
+    return { ...req };
+  },
+  async translate(spec) {
+    state.translateCalls.push(spec);
+    if (state.translateMode === 'throw') throw state.translateError;
+    return '译:' + spec.text;
+  },
 };
 
 const routes = [];
@@ -83,9 +92,21 @@ console.log('routes registered:', routes.map((r) => r.path).join(', '));
   const paid = r.json?.groups?.find((g) => g.kind === 'paid')?.providers || [];
   check('/providers 200', r.status === 200);
   check('/providers free = bing+google', free.length === 2 && free.every((p) => p.available));
-  check('/providers paid account available', paid.find((p) => p.id === 'deepseek-account')?.available === true);
-  check('/providers paid official unavailable', paid.find((p) => p.id === 'deepseek-official')?.available === false);
-  check('/providers official reason', paid.find((p) => p.id === 'deepseek-official')?.reason === 'unavailable');
+  check('/providers paid = llm only', paid.length === 1 && paid[0].id === 'llm', JSON.stringify(paid));
+  check('/providers paid llm available', paid.find((p) => p.id === 'llm')?.available === true, JSON.stringify(paid));
+  check('/providers paid llm available has no reason', paid.find((p) => p.id === 'llm')?.reason === '', JSON.stringify(paid));
+}
+
+// 2b. 0.4 host without an auxiliary model does not list llm as available
+{
+  state.availableMode = 'freeOnly';
+  const r = await call('GET', '/plugins/dsh-execution-narration/providers');
+  const free = r.json?.groups?.find((g) => g.kind === 'free')?.providers || [];
+  const paid = r.json?.groups?.find((g) => g.kind === 'paid')?.providers || [];
+  check('/providers free still available without llm', free.length === 2 && free.every((p) => p.available), JSON.stringify(free));
+  check('/providers llm unavailable without model', paid.find((p) => p.id === 'llm')?.available === false, JSON.stringify(paid));
+  check('/providers llm unavailable reason', paid.find((p) => p.id === 'llm')?.reason === 'unavailable', JSON.stringify(paid));
+  state.availableMode = 'ok';
 }
 
 // 3. /providers probe throws -> fallback to free only
@@ -107,14 +128,15 @@ console.log('routes registered:', routes.map((r) => r.path).join(', '));
   state.availableMode = 'ok';
 }
 
-// 5. /translate accepts deepseek-account
+// 5. /translate accepts llm (with its active session)
 {
   state.resolveCalls = [];
   const r = await call('POST', '/plugins/dsh-execution-narration/translate', {
-    text: 'Hello', provider: 'deepseek-account', targetLanguage: 'zh',
+    text: 'Hello', provider: 'llm', targetLanguage: 'zh', sessionId: 's1',
   });
   check('/translate 200', r.status === 200, JSON.stringify(r.json));
-  check('/translate provider passed through', state.resolveCalls[0]?.provider === 'deepseek-account', JSON.stringify(state.resolveCalls[0]));
+  check('/translate provider passed through', state.resolveCalls[0]?.provider === 'llm', JSON.stringify(state.resolveCalls[0]));
+  check('/translate session passed through', state.resolveCalls[0]?.sessionId === 's1', JSON.stringify(state.resolveCalls[0]));
 }
 
 // 6. /translate bogus provider falls back to bing
@@ -127,14 +149,14 @@ console.log('routes registered:', routes.map((r) => r.path).join(', '));
   check('/translate bogus -> bing', state.resolveCalls[0]?.provider === 'bing', JSON.stringify(state.resolveCalls[0]));
 }
 
-// 7. /config accepts deepseek-official
+// 7. /config accepts llm
 {
   state.configEdits = [];
   const r = await call('POST', '/plugins/dsh-execution-narration/config', {
-    enabled: true, provider: 'deepseek-official', targetLanguage: 'zh',
+    enabled: true, provider: 'llm', targetLanguage: 'zh',
   });
   check('/config 200', r.status === 200, JSON.stringify(r.json));
-  check('/config saved deepseek-official', state.configEdits[0]?.provider === 'deepseek-official', JSON.stringify(state.configEdits[0]));
+  check('/config saved llm', state.configEdits[0]?.provider === 'llm', JSON.stringify(state.configEdits[0]));
 }
 
 // 8. /config bogus -> bing
@@ -156,6 +178,127 @@ console.log('routes registered:', routes.map((r) => r.path).join(', '));
   const s = await call('GET', '/plugins/dsh-execution-narration/state');
   check('/state no translator -> available false', s.json?.available === false);
   state.translatorAvailable = true;
+}
+
+// 10. 宿主 TRANSLATION_HTTP_ERROR：只透出经校验的状态码与稳定 code，保留旧 error 格式
+function hostError(code, message, extra) {
+  const error = new Error(message);
+  error.name = 'TranslationError';
+  error.code = code;
+  return Object.assign(error, extra || {});
+}
+
+async function failingTranslation(error) {
+  state.translateMode = 'throw';
+  state.translateError = error;
+  try {
+    return await call('POST', '/plugins/dsh-execution-narration/translate', {
+      text: 'SENSITIVE_SOURCE_TEXT', provider: 'bing', targetLanguage: 'zh',
+    });
+  } finally {
+    state.translateMode = 'ok';
+    state.translateError = null;
+  }
+}
+
+const hasUpstreamStatus = (json) => Object.prototype.hasOwnProperty.call(json ?? {}, 'upstreamStatus');
+
+for (const status of [429, 503, 400]) {
+  const r = await failingTranslation(hostError('TRANSLATION_HTTP_ERROR', `bing translation failed (HTTP ${status})`));
+  check(`HTTP ${status} -> plugin still 502`, r.status === 502, String(r.status));
+  check(`HTTP ${status} -> upstreamStatus ${status}`, r.json?.upstreamStatus === status, JSON.stringify(r.json));
+  check(`HTTP ${status} -> stable code`, r.json?.code === 'TRANSLATION_HTTP_ERROR', JSON.stringify(r.json));
+  check(`HTTP ${status} -> legacy error format`, r.json?.error === 'translation failed: TRANSLATION_HTTP_ERROR', JSON.stringify(r.json));
+  check(`HTTP ${status} -> no source echo`, !JSON.stringify(r.json).includes('SENSITIVE_SOURCE_TEXT'), JSON.stringify(r.json));
+}
+
+// 11. google 的官方格式同样识别
+{
+  const r = await failingTranslation(hostError('TRANSLATION_HTTP_ERROR', 'google translation failed (HTTP 429)'));
+  check('google HTTP 429 -> upstreamStatus 429', r.json?.upstreamStatus === 429, JSON.stringify(r.json));
+}
+
+// 12. 未知/非法状态不得猜测
+for (const raw of ['abc', '0', '99', '600', '999', '2.5', '503 trailing']) {
+  const r = await failingTranslation(hostError('TRANSLATION_HTTP_ERROR', `bing translation failed (HTTP ${raw})`));
+  check(`unknown HTTP status "${raw}" -> no upstreamStatus`, !hasUpstreamStatus(r.json), JSON.stringify(r.json));
+  check(`unknown HTTP status "${raw}" -> stable HTTP code`, r.json?.code === 'TRANSLATION_HTTP_ERROR', JSON.stringify(r.json));
+}
+
+// 13. 普通请求错误即使正文含 HTTP 503 也不得猜成上游 503
+{
+  const r = await failingTranslation(hostError('TRANSLATION_REQUEST_FAILED', 'bing translation failed (HTTP 503)'));
+  check('request failed -> no upstreamStatus', !hasUpstreamStatus(r.json), JSON.stringify(r.json));
+  check('request failed -> legacy code', r.json?.error === 'translation failed: TRANSLATION_REQUEST_FAILED', JSON.stringify(r.json));
+  const t = await failingTranslation(hostError('TRANSLATION_TIMEOUT', 'bing translation timed out after 10000ms'));
+  check('timeout -> no upstreamStatus', !hasUpstreamStatus(t.json), JSON.stringify(t.json));
+}
+
+// 14. 未知 code 与异常正文不得回显
+{
+  const r = await failingTranslation(hostError('SECRET_CODE_<script>', 'bing translation failed (HTTP 503) SENSITIVE_PROVIDER_BODY'));
+  check('unknown code -> normalized to error', r.json?.error === 'translation failed: error', JSON.stringify(r.json));
+  check('unknown code -> code normalized', r.json?.code === 'error', JSON.stringify(r.json));
+  check('unknown code -> no code echo', !JSON.stringify(r.json).includes('SECRET_CODE'), JSON.stringify(r.json));
+  check('unknown code -> no message echo', !JSON.stringify(r.json).includes('SENSITIVE_PROVIDER_BODY'), JSON.stringify(r.json));
+  check('unknown code -> no guessed upstreamStatus', !hasUpstreamStatus(r.json), JSON.stringify(r.json));
+}
+
+// 15. 未来宿主若直接带数字 upstreamStatus，也只在 HTTP 错误且数值合法时透出
+{
+  const ok = await failingTranslation(hostError('TRANSLATION_HTTP_ERROR', 'host classified upstream failure', { upstreamStatus: 503 }));
+  check('explicit upstreamStatus 503', ok.json?.upstreamStatus === 503, JSON.stringify(ok.json));
+  for (const bad of ['503', 503.5, 0, 600, 99, NaN]) {
+    const r = await failingTranslation(hostError('TRANSLATION_HTTP_ERROR', 'host classified upstream failure', { upstreamStatus: bad }));
+    check(`invalid explicit upstreamStatus ${String(bad)} -> absent`, !hasUpstreamStatus(r.json), JSON.stringify(r.json));
+  }
+  const ordinary = await failingTranslation(hostError('TRANSLATION_REQUEST_FAILED', 'request failed', { upstreamStatus: 503 }));
+  check('explicit status on ordinary error -> absent', !hasUpstreamStatus(ordinary.json), JSON.stringify(ordinary.json));
+}
+
+// 16. resolve 的未知错误码同样不得回显
+{
+  state.resolveMode = 'throw';
+  state.resolveError = hostError('SECRET_RESOLVE_CODE', 'SENSITIVE_RESOLVE_BODY');
+  try {
+    const r = await call('POST', '/plugins/dsh-execution-narration/translate', {
+      text: 'Hello', provider: 'bing', targetLanguage: 'zh',
+    });
+    check('resolve unknown code -> 400 stable error', r.status === 400 && r.json?.error === 'invalid translation request: error', JSON.stringify(r.json));
+    check('resolve unknown code -> no echo', !JSON.stringify(r.json).includes('SECRET_RESOLVE_CODE') && !JSON.stringify(r.json).includes('SENSITIVE_RESOLVE_BODY'), JSON.stringify(r.json));
+  } finally {
+    state.resolveMode = 'ok';
+    state.resolveError = null;
+  }
+  state.resolveMode = 'throw';
+  state.resolveError = hostError('TRANSLATION_TEXT_LIMIT', 'too long');
+  try {
+    const r = await call('POST', '/plugins/dsh-execution-narration/translate', {
+      text: 'Hello', provider: 'bing', targetLanguage: 'zh',
+    });
+    check('resolve known code -> legacy format', r.json?.error === 'invalid translation request: TRANSLATION_TEXT_LIMIT', JSON.stringify(r.json));
+  } finally {
+    state.resolveMode = 'ok';
+    state.resolveError = null;
+  }
+  state.resolveMode = 'throw';
+  state.resolveError = hostError('TRANSLATION_SESSION_REQUIRED', 'needs an active session');
+  try {
+    const r = await call('POST', '/plugins/dsh-execution-narration/translate', {
+      text: 'Hello', provider: 'llm', targetLanguage: 'zh',
+    });
+    check('resolve session required -> 400 stable error', r.status === 400 && r.json?.error === 'invalid translation request: TRANSLATION_SESSION_REQUIRED', JSON.stringify(r.json));
+  } finally {
+    state.resolveMode = 'ok';
+    state.resolveError = null;
+  }
+}
+
+// 17. 0.4 新增的 TRANSLATION_INVALID_CONFIG 同样属于稳定错误码
+{
+  const r = await failingTranslation(hostError('TRANSLATION_INVALID_CONFIG', 'invalid translation configuration'));
+  check('invalid config -> stable code', r.json?.code === 'TRANSLATION_INVALID_CONFIG' && r.json?.error === 'translation failed: TRANSLATION_INVALID_CONFIG', JSON.stringify(r.json));
+  check('invalid config -> no upstreamStatus', !hasUpstreamStatus(r.json), JSON.stringify(r.json));
 }
 
 console.log(failures === 0 ? '\nALL HOST CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);

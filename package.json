@@ -1,6 +1,6 @@
 {
   "name": "dsh-execution-narration",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "type": "module",
   "description": "Translate an agent's English execution narration into Simplified Chinese in place, reusing the official translator service; final answers, tool records and reasoning stay untouched.",
   "keywords": [
@@ -24,7 +24,8 @@
   "main": "lib/index.js",
   "icon": "./assets/icon-180.png",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": "^0.4.0-rc.1"
   },
   "exports": {
     ".": "./lib/index.js",

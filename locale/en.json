@@ -9,10 +9,9 @@
     "provider": "Translation service",
     "provider.bing": "Bing (free anonymous, default)",
     "provider.google": "Google (free anonymous)",
-    "provider.deepseekAccount": "DeepSeek account (uses quota)",
-    "provider.deepseekOfficial": "DeepSeek API key (per token)",
+    "provider.llm": "Selected auxiliary model (may be billed)",
     "providerGroup.free": "Free",
-    "providerGroup.paid": "Paid",
+    "providerGroup.paid": "Model (may be billed)",
     "provider.unavailable": "unavailable",
     "targetLanguage": "Target language",
     "targetLanguage.zh": "Simplified Chinese (zh)",
@@ -23,13 +22,13 @@
     "testOk": "✓ ",
     "testFail": "✗ ",
     "testLoading": "Testing…",
-    "paidNotice": "Paid providers incur charges. Both testing and translation consume quota, and require an active session.",
+    "paidNotice": "Model providers may incur charges: translation uses the auxiliary model (DeepSeek Flash by default), billed through the account quota or API key; both testing and translation require an active session.",
     "paidNoSession": "Open any conversation first",
-    "paidConfirm": "This test will consume DeepSeek quota. Continue?"
+    "paidConfirm": "This test calls the auxiliary model and may consume quota. Continue?"
   },
   "notice": {
-    "privacy": "Privacy: text to translate is sent to a third-party translation service (Microsoft Bing free anonymous endpoint by default) and may contain project code, file contents, or other private information.",
-    "scope": "Scope: only the agent's English progress narration is translated. The final answer, reasoning (handled by the official plugin), tool records, user messages, code blocks, paths and already-Chinese text are left as-is.",
+    "privacy": "Privacy: text to translate is sent to the selected translation service (Bing / Google are free anonymous endpoints; the selected auxiliary model defaults to DeepSeek Flash, is billed through the account quota or API key, requires an active session, and writes translation records to that session's local log) and may contain project code, file contents, or other private information. Enabling acknowledges this; with automatic translation off nothing is sent automatically, but a manual translation still sends the selected text.",
+    "scope": "Scope: only finished English progress narration is translated. Without an explicit answerStep or a structural signal, nothing is auto-translated and only a per-step manual entry is offered. The final answer, reasoning (handled by the official plugin), tool records, user messages, code blocks, paths and already-Chinese text are left as-is.",
     "toggle": "View original / View translation"
   },
   "label": {

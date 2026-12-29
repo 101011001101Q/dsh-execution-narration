@@ -12,6 +12,10 @@ node_modules/
 id_rsa*
 dist/
 
+# 本机内部记忆库：只服务本机运维，不进 npm tarball、也不进公开仓库。
+# 需要发布记忆内容时，先单独评审，不要直接去掉这一行。
+memory/
+
 # 测试桩件需要 node_modules 形态的路径（仅供 test/ 使用）
 !test/hermes-stub/
 !test/hermes-stub/node/

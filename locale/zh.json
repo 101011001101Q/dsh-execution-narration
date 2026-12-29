@@ -9,10 +9,9 @@
     "provider": "翻译服务",
     "provider.bing": "Bing（免费匿名，默认）",
     "provider.google": "Google（免费匿名）",
-    "provider.deepseekAccount": "DeepSeek 账号（消耗额度）",
-    "provider.deepseekOfficial": "DeepSeek API Key（按 token）",
+    "provider.llm": "所选辅助模型（可能计费）",
     "providerGroup.free": "免费渠道",
-    "providerGroup.paid": "付费渠道",
+    "providerGroup.paid": "模型渠道（可能计费）",
     "provider.unavailable": "不可用",
     "targetLanguage": "目标语言",
     "targetLanguage.zh": "简体中文 (zh)",
@@ -23,13 +22,13 @@
     "testOk": "✓ ",
     "testFail": "✗ ",
     "testLoading": "测试中…",
-    "paidNotice": "付费渠道会产生费用。测试与翻译都会消耗对应额度，且需要活跃会话。",
+    "paidNotice": "模型渠道可能产生费用：默认使用辅助模型（DeepSeek Flash），按账号额度或 API Key 计费；测试与翻译都需要活跃会话。",
     "paidNoSession": "需先打开任意对话",
-    "paidConfirm": "本次测试会消耗 DeepSeek 额度，确认继续？"
+    "paidConfirm": "本次测试会调用辅助模型，可能消耗额度，确认继续？"
   },
   "notice": {
-    "privacy": "隐私提示：待翻译文本将被发送给第三方翻译服务（默认 Microsoft Bing 免费匿名端点），可能包含项目代码、文件内容或其他私有信息。",
-    "scope": "作用范围：仅翻译 Agent 执行过程中的英文工作说明；不翻译最终回答、思考内容（由官方插件负责）、工具记录、用户消息、代码块、路径与已是中文的内容。",
+    "privacy": "隐私提示：待翻译文本将发送给所选翻译服务（Bing / Google 为免费匿名端点；所选辅助模型默认 DeepSeek Flash，按账号额度或 API Key 计费，需要活跃会话，翻译记录会写入该会话的本地日志），可能包含项目代码、文件内容或其他私有信息。启用即表示你已知悉；关闭自动翻译后不会自动外发，但手动翻译仍会发送所选文本。",
+    "scope": "作用范围：仅翻译 Agent 执行过程中已结束的英文工作说明；没有明确 answerStep 或拿不到结构信号时不自动翻译，只提供单条手动入口。不翻译最终回答、思考内容（由官方插件负责）、工具记录、用户消息、代码块、路径与已是中文的内容。",
     "toggle": "查看原文 / 查看译文"
   },
   "label": {
